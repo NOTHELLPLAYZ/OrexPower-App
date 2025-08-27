@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickFix Repair Shop</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Custom styles for camera functionality */
+        #cameraView {
+            display: none;
+            position: relative;
+        }
+        #photoPreview {
+            max-width: 100%;
+            max-height: 200px;
+            display: none;
+        }
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        /* Custom modal for alerts */
+        .custom-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .custom-modal-content {
+            background-color: white;
+            padding: 24px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 400px;
+            width: 90%;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .custom-modal-content h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        .custom-modal-content p {
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen font-sans antialiased">
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        <!-- Header -->
+        <header class="bg-blue-600 text-white rounded-xl shadow-lg mb-8 p-6">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center mb-4 md:mb-0">
+                    <i class="fas fa-tools text-3xl mr-3"></i>
+                    <h1 class="text-3xl font-bold">Orex Power Systems Repair Tab</h1>
+                </div>
+                <div class="text-sm">
+                    <p><a href="tel:+919846527291" class="hover:underline"><i class="fas fa-phone-alt mr-2"></i> (+91) 9846527291</a></p>
+                    <p><a href="tel:+918075537916" class="hover:underline"><i class="fas fa-phone-alt mr-2"></i> (+91) 8075537916</a></p>
+                    <p><i class="fas fa-map-marker-alt mr-2"></i> Keloth, Poonoor, Thamerusser, Kozhikode, Kerala</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <!-- Tabs Navigation -->
+            <div class="flex border-b">
+                <button class="tab-btn py-4 px-6 font-medium text-gray-600 hover:text-blue-600 focus:outline-none border-b-2 border-transparent hover:border-blue-300 transition-all active" data-tab="add-customer">
+                    <i class="fas fa-user-plus mr-2"></i>Add Customer
+                </button>
+                <button class="tab-btn py-4 px-6 font-medium text-gray-600 hover:text-blue-600 focus:outline-none border-b-2 border-transparent hover:border-blue-300 transition-all" data-tab="pending-works">
+                    <i class="fas fa-clock mr-2"></i>Pending Works
+                    <span id="pendingCount" class="ml-2 bg-yellow-400 text-yellow-900 text-xs font-bold px-2 py-1 rounded-full">0</span>
+                </button>
+                <button class="tab-btn py-4 px-6 font-medium text-gray-600 hover:text-blue-600 focus:outline-none border-b-2 border-transparent hover:border-blue-300 transition-all" data-tab="repaired-history">
+                    <i class="fas fa-history mr-2"></i>Repaired History
+                    <span id="repairedCount" class="ml-2 bg-green-400 text-green-900 text-xs font-bold px-2 py-1 rounded-full">0</span>
+                </button>
+            </div>
+
+            <!-- Tab Contents -->
+            <div class="p-6">
+                <!-- Add Customer Tab -->
+                <div id="add-customer" class="tab-content active">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-user-plus mr-2 text-blue-600"></i>Add New Customer
+                    </h2>
+                    
+                    <form id="customerForm" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Customer Name -->
+                            <div>
+                                <label for="customerName" class="block text-sm font-medium text-gray-700 mb-1">
+                                    <i class="fas fa-user mr-2 text-blue-500"></i>Customer Name
+                                </label>
+                                <input type="text" id="customerName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="Enter customer name" required>
+                            </div>
+                            
+                            <!-- Item Name -->
+                            <div>
+                                <label for="itemName" class="block text-sm font-medium text-gray-700 mb-1">
+                                    <i class="fas fa-box mr-2 text-blue-500"></i>Item Name
+                                </label>
+                                <input type="text" id="itemName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="Enter item name" required>
+                            </div>
+
+                            <!-- Customer Phone Number -->
+                            <div>
+                                <label for="customerPhone" class="block text-sm font-medium text-gray-700 mb-1">
+                                    <i class="fas fa-phone mr-2 text-blue-500"></i>Phone Number (for WhatsApp)
+                                </label>
+                                <div class="flex items-center">
+                                    <select id="countryCodeSelect" class="border border-gray-300 rounded-l-lg py-2 px-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all text-sm w-24">
+                                        <option value="+91" selected>🇮🇳 +91</option>
+                                        <option value="+1">🇺🇸 +1</option>
+                                        <option value="+44">🇬🇧 +44</option>
+                                        <option value="+971">🇦🇪 +971</option>
+                                        <option value="+61">🇦🇺 +61</option>
+                                        <option value="+81">🇯🇵 +81</option>
+                                    </select>
+                                    <input type="tel" id="localPhoneNumber" class="w-full px-4 py-2 border border-gray-300 rounded-r-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="e.g. 9876543210" pattern="[0-9]{8,15}" required>
+                                </div>
+                            </div>
+                            
+                            <!-- Date Given -->
+                            <div>
+                                <label for="dateGiven" class="block text-sm font-medium text-gray-700 mb-1">
+                                    <i class="fas fa-calendar-day mr-2 text-blue-500"></i>Date Given
+                                </label>
+                                <input type="date" id="dateGiven" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" required>
+                            </div>
+                            
+                            <!-- Estimated Repair Date -->
+                            <div>
+                                <label for="estimatedRepairDate" class="block text-sm font-medium text-gray-700 mb-1">
+                                    <i class="fas fa-calendar-check mr-2 text-blue-500"></i>Estimated Repair Date
+                                </label>
+                                <input type="date" id="estimatedRepairDate" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" required>
+                            </div>
+                            
+                            <!-- Issue Description -->
+                            <div class="md:col-span-2">
+                                <label for="issueDescription" class="block text-sm font-medium text-gray-700 mb-1">
+                                    <i class="fas fa-info-circle mr-2 text-blue-500"></i>Issue Description
+                                </label>
+                                <textarea id="issueDescription" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="Describe the issue with the item"></textarea>
+                            </div>
+                            
+                            <!-- Camera/Photo Option -->
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    <i class="fas fa-camera mr-2 text-blue-500"></i>Photo of the Item
+                                </label>
+                                <div class="flex flex-col items-center justify-center space-y-4">
+                                    <div id="photoOptions" class="flex flex-wrap justify-center gap-4">
+                                        <button type="button" id="takePhotoBtn" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300 transition-all flex items-center">
+                                            <i class="fas fa-camera mr-2"></i> Take Photo
+                                        </button>
+                                        <label for="fileInput" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300 transition-all cursor-pointer flex items-center">
+                                            <i class="fas fa-folder-open mr-2"></i> Choose Photo
+                                        </label>
+                                        <input type="file" id="fileInput" accept="image/*" class="hidden">
+                                    </div>
+                                    <video id="cameraView" class="w-full rounded-lg shadow-md" autoplay playsinline></video>
+                                    <canvas id="cameraCanvas" class="hidden"></canvas>
+                                    <img id="photoPreview" class="rounded-lg shadow-md" alt="Preview of the item">
+                                    <div class="flex gap-4">
+                                        <button type="button" id="captureBtn" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-all hidden">
+                                            <i class="fas fa-image mr-2"></i> Capture
+                                        </button>
+                                        <button type="button" id="retakeBtn" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-all hidden">
+                                            <i class="fas fa-undo-alt mr-2"></i> Retake
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Action Buttons -->
+                        <div class="flex flex-wrap gap-4 pt-4 border-t border-gray-200">
+                            <button type="button" id="whatsappBtn" class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-all flex items-center">
+                                <i class="fab fa-whatsapp mr-2 text-xl"></i>Send to WhatsApp
+                            </button>
+                            <button type="button" id="saveBtn" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-all flex items-center">
+                                <i class="fas fa-save mr-2"></i>Save
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Pending Works Tab -->
+                <div id="pending-works" class="tab-content">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-clock mr-2 text-yellow-600"></i>Pending Repair Works
+                    </h2>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full bg-white rounded-lg overflow-hidden">
+                            <thead class="bg-gray-100">
+                                <tr>
+                                    <th class="py-3 px-4 text-left text-gray-700 font-medium">Customer</th>
+                                    <th class="py-3 px-4 text-left text-gray-700 font-medium">Item</th>
+                                    <th class="py-3 px-4 text-left text-gray-700 font-medium">Date Given</th>
+                                    <th class="py-3 px-4 text-left text-gray-700 font-medium">Est. Repair Date</th>
+                                    <th class="py-3 px-4 text-left text-gray-700 font-medium">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pendingTableBody" class="divide-y divide-gray-200">
+                                <!-- Dynamic content will be inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Repaired History Tab -->
+                <div id="repaired-history" class="tab-content">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-history mr-2 text-green-600"></i>Repaired History
+                    </h2>
+                    
+                    <div class="mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                        <div class="relative w-full md:w-64">
+                            <input type="text" id="historySearch" placeholder="Search..." class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all">
+                            <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                        </div>
+                    </div>
+                    
+                    <div id="repairedHistoryContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Dynamic content will be inserted here -->
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="bg-gray-900 text-white mt-12 text-center py-4 text-sm">
+            <p>© 2025 J-C0des. All rights reserved.</p>
+            <div class="flex flex-col items-center mt-2 space-y-1">
+                <p>Contact Developer:</p>
+                <div class="flex space-x-4">
+                    <a href="tel:+918606040229" class="text-white hover:text-blue-400 transition-colors">
+                        <i class="fas fa-phone mr-1"></i>8606040229
+                    </a>
+                    <a href="mailto:notvalo052@gmail.com" class="text-white hover:text-red-400 transition-colors">
+                        <i class="fas fa-envelope mr-1"></i>notvalo052@gmail.com
+                    </a>
+                    <a href="https://www.instagram.com/jashin.mhamm3d_/" target="_blank" class="text-white hover:text-pink-500 transition-colors">
+                        <i class="fab fa-instagram mr-1"></i>Instagram
+                    </a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Modals -->
+    <div id="customModal" class="custom-modal">
+        <div class="custom-modal-content">
+            <div id="modalIcon" class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-2"></div>
+            <h3 id="modalTitle"></h3>
+            <p id="modalMessage"></p>
+            <div class="flex justify-center gap-4">
+                <button id="modalPrimaryBtn" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-all hidden">OK</button>
+                <button id="modalSecondaryBtn" class="bg-gray-400 text-white px-4 py-2 rounded-lg hover:bg-gray-500 transition-all hidden">Cancel</button>
+                <button id="modalCloseBtn" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-all">Close</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- View Item Modal -->
+    <div id="viewModal" class="custom-modal">
+        <div class="bg-white rounded-xl p-6 text-left shadow-2xl max-w-sm w-11/12 mx-auto">
+            <h3 class="text-2xl font-bold text-gray-800 mb-4">Item Details</h3>
+            <div id="viewModalContent" class="text-gray-700 space-y-3 overflow-y-auto max-h-80">
+                <!-- Details will be injected here -->
+            </div>
+            <div class="flex justify-end gap-2 mt-4">
+                <button id="printBtn" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-all flex items-center">
+                    <i class="fas fa-print mr-2"></i> Print
+                </button>
+                <button id="viewModalCloseBtn" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-all">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA STORAGE & MANAGEMENT ---
+        const REPAIR_DATA_KEY = 'quickFixRepairData';
+
+        /**
+         * Loads data from local storage.
+         * @returns {Array<Object>} The array of repair items.
+         */
+        const loadData = () => {
+            try {
+                const data = localStorage.getItem(REPAIR_DATA_KEY);
+                return data ? JSON.parse(data) : [];
+            } catch (error) {
+                console.error("Error loading data from localStorage:", error);
+                return [];
+            }
+        };
+
+        /**
+         * Saves data to local storage.
+         * @param {Array<Object>} data The array of repair items to save.
+         */
+        const saveData = (data) => {
+            try {
+                localStorage.setItem(REPAIR_DATA_KEY, JSON.stringify(data));
+            } catch (error) {
+                console.error("Error saving data to localStorage:", error);
+            }
+        };
+
+        // --- DYNAMIC RENDERING FUNCTIONS ---
+        const pendingTableBody = document.getElementById('pendingTableBody');
+        const repairedHistoryContainer = document.getElementById('repairedHistoryContainer');
+        const pendingCount = document.getElementById('pendingCount');
+        const repairedCount = document.getElementById('repairedCount');
+
+        /**
+         * Renders the pending items list.
+         * @param {Array<Object>} pendingItems The array of pending repair items.
+         */
+        const renderPendingWorks = (pendingItems) => {
+            pendingTableBody.innerHTML = '';
+            pendingCount.textContent = pendingItems.length;
+
+            if (pendingItems.length === 0) {
+                pendingTableBody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-gray-500">No pending repair works.</td></tr>`;
+                return;
+            }
+
+            pendingItems.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="py-3 px-4">${item.customerName}</td>
+                    <td class="py-3 px-4">${item.itemName}</td>
+                    <td class="py-3 px-4">${item.dateGiven}</td>
+                    <td class="py-3 px-4">${item.estimatedRepairDate}</td>
+                    <td class="py-3 px-4" data-id="${item.id}">
+                        <button class="text-green-600 hover:text-green-800 mark-btn mr-2" title="Mark as Repaired">
+                            <i class="fas fa-check"></i>
+                        </button>
+                        <button class="text-blue-600 hover:text-blue-800 view-btn mr-2" title="View Details">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="text-red-600 hover:text-red-800 delete-btn" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                pendingTableBody.appendChild(row);
+            });
+        };
+
+        /**
+         * Renders the repaired history cards.
+         * @param {Array<Object>} repairedItems The array of repaired history items.
+         */
+        const renderRepairedHistory = (repairedItems) => {
+            repairedHistoryContainer.innerHTML = '';
+            repairedCount.textContent = repairedItems.length;
+
+            if (repairedItems.length === 0) {
+                repairedHistoryContainer.innerHTML = `<p class="text-center text-gray-500 col-span-full">No repaired items found.</p>`;
+                return;
+            }
+
+            repairedItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition-shadow overflow-hidden";
+                card.innerHTML = `
+                    <div class="p-5">
+                        <div class="flex justify-between items-start mb-3">
+                            <h3 class="text-lg font-semibold text-gray-800">${item.itemName}</h3>
+                            <span class="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full">Completed</span>
+                        </div>
+                        <p class="text-gray-600 mb-2"><strong>Customer:</strong> ${item.customerName}</p>
+                        <p class="text-gray-600 mb-2"><strong>Phone:</strong> ${item.customerPhone || 'N/A'}</p>
+                        <p class="text-gray-600 mb-2"><strong>Issue:</strong> ${item.issueDescription || 'N/A'}</p>
+                        <div class="flex justify-between text-sm text-gray-500 mt-4">
+                            <p><i class="fas fa-calendar-day mr-1"></i> ${item.dateGiven}</p>
+                            <p><i class="fas fa-calendar-check mr-1"></i> ${item.finishedDate || 'N/A'}</p>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 px-5 py-3 flex justify-end gap-2" data-id="${item.id}">
+                        <button class="text-blue-600 hover:text-blue-800 view-btn">
+                            <i class="fas fa-eye"></i> View
+                        </button>
+                        <button class="text-red-600 hover:text-red-800 delete-btn">
+                            <i class="fas fa-trash"></i> Remove
+                        </button>
+                    </div>
+                `;
+                repairedHistoryContainer.appendChild(card);
+            });
+        };
+
+        /**
+         * Updates and re-renders both lists.
+         */
+        const refreshUI = () => {
+            const allItems = loadData();
+            const pendingItems = allItems.filter(item => item.status === 'pending');
+            const repairedItems = allItems.filter(item => item.status === 'repaired');
+            renderPendingWorks(pendingItems);
+            renderRepairedHistory(repairedItems);
+        };
+
+        // --- MODAL FUNCTIONS (replaces alerts) ---
+        const customModal = document.getElementById('customModal');
+        const modalIcon = document.getElementById('modalIcon');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+        const modalPrimaryBtn = document.getElementById('modalPrimaryBtn');
+        const modalSecondaryBtn = document.getElementById('modalSecondaryBtn');
+        const modalCloseBtn = document.getElementById('modalCloseBtn');
+        const viewModal = document.getElementById('viewModal');
+        const viewModalContent = document.getElementById('viewModalContent');
+        const viewModalCloseBtn = document.getElementById('viewModalCloseBtn');
+
+        /**
+         * Shows a custom modal with a message.
+         * @param {string} title The modal title.
+         * @param {string} message The modal message.
+         * @param {string} type 'success', 'error', 'info', or 'confirm'.
+         * @param {function} onConfirm Optional callback for confirmation.
+         */
+        const showModal = (title, message, type, onConfirm = null) => {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            customModal.style.display = 'flex';
+            
+            modalPrimaryBtn.classList.add('hidden');
+            modalSecondaryBtn.classList.add('hidden');
+            modalCloseBtn.classList.remove('hidden');
+
+            modalIcon.className = 'w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-2';
+            if (type === 'success') {
+                modalIcon.classList.add('bg-green-100');
+                modalIcon.innerHTML = `<i class="fas fa-check text-green-600 text-2xl"></i>`;
+            } else if (type === 'error') {
+                modalIcon.classList.add('bg-red-100');
+                modalIcon.innerHTML = `<i class="fas fa-times text-red-600 text-2xl"></i>`;
+            } else if (type === 'info') {
+                modalIcon.classList.add('bg-blue-100');
+                modalIcon.innerHTML = `<i class="fas fa-info text-blue-600 text-2xl"></i>`;
+            } else if (type === 'confirm') {
+                modalIcon.classList.add('bg-yellow-100');
+                modalIcon.innerHTML = `<i class="fas fa-question text-yellow-600 text-2xl"></i>`;
+                modalPrimaryBtn.classList.remove('hidden');
+                modalSecondaryBtn.classList.remove('hidden');
+                modalCloseBtn.classList.add('hidden');
+                modalPrimaryBtn.onclick = () => { customModal.style.display = 'none'; if (onConfirm) onConfirm(); };
+                modalSecondaryBtn.onclick = () => { customModal.style.display = 'none'; };
+            }
+            
+            modalCloseBtn.onclick = () => { customModal.style.display = 'none'; };
+        };
+
+        // --- CAMERA/FILE FUNCTIONALITY ---
+        const video = document.getElementById('cameraView');
+        const canvas = document.createElement('canvas'); // Create canvas dynamically
+        const photoPreview = document.getElementById('photoPreview');
+        const takePhotoBtn = document.getElementById('takePhotoBtn');
+        const fileInput = document.getElementById('fileInput');
+        const captureBtn = document.getElementById('captureBtn');
+        const retakeBtn = document.getElementById('retakeBtn');
+        const photoOptions = document.getElementById('photoOptions');
+        const formInputs = document.querySelectorAll('#customerForm input, #customerForm textarea');
+        let stream;
+        let photoData = null;
+
+        /**
+         * Starts the camera stream.
+         */
+        const startCamera = async () => {
+            try {
+                photoOptions.classList.add('hidden');
+                video.style.display = 'block';
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                video.srcObject = stream;
+                video.play();
+                captureBtn.classList.remove('hidden');
+                retakeBtn.classList.remove('hidden');
+                formInputs.forEach(input => input.disabled = true);
+            } catch (err) {
+                showModal('Camera Error', 'Could not access the camera. Please check your permissions.', 'error');
+                console.error("Camera access denied: ", err);
+            }
+        };
+
+        /**
+         * Stops the camera stream.
+         */
+        const stopCamera = () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        };
+        
+        takePhotoBtn.addEventListener('click', startCamera);
+
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    photoData = e.target.result;
+                    photoPreview.src = photoData;
+                    photoPreview.style.display = 'block';
+                    photoOptions.classList.add('hidden');
+                    retakeBtn.classList.remove('hidden');
+                    // Stop camera if it was started
+                    stopCamera();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        captureBtn.addEventListener('click', () => {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const context = canvas.getContext('2d');
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            photoData = canvas.toDataURL('image/png');
+            
+            photoPreview.src = photoData;
+            photoPreview.style.display = 'block';
+            
+            video.style.display = 'none';
+            captureBtn.classList.add('hidden');
+            retakeBtn.classList.remove('hidden');
+            stopCamera();
+            formInputs.forEach(input => input.disabled = false);
+        });
+
+        retakeBtn.addEventListener('click', () => {
+            photoData = null;
+            photoPreview.style.display = 'none';
+            photoOptions.classList.remove('hidden');
+            captureBtn.classList.add('hidden');
+            retakeBtn.classList.add('hidden');
+            stopCamera();
+            formInputs.forEach(input => input.disabled = false);
+            fileInput.value = ''; // Clear file input
+        });
+
+        // --- EVENT LISTENERS ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initial render
+            refreshUI();
+
+            // Tab switching functionality
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    tabButtons.forEach(btn => btn.classList.remove('border-blue-600', 'text-blue-600', 'active'));
+                    tabContents.forEach(content => content.classList.remove('active'));
+                    button.classList.add('border-blue-600', 'text-blue-600', 'active');
+                    const tabId = button.getAttribute('data-tab');
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+
+            // Set default dates
+            const today = new Date();
+            const nextWeek = new Date();
+            nextWeek.setDate(today.getDate() + 7);
+            document.getElementById('dateGiven').valueAsDate = today;
+            document.getElementById('estimatedRepairDate').valueAsDate = nextWeek;
+        });
+
+        // Form submission logic
+        const customerForm = document.getElementById('customerForm');
+        
+        /**
+         * Validates and saves new item.
+         * @param {string} action 'save' or 'whatsapp'.
+         */
+        const handleFormSubmit = (action) => {
+            const customerName = document.getElementById('customerName').value;
+            const itemName = document.getElementById('itemName').value;
+            const countryCode = document.getElementById('countryCodeSelect').value;
+            const localPhoneNumber = document.getElementById('localPhoneNumber').value;
+            const dateGiven = document.getElementById('dateGiven').value;
+            const estimatedRepairDate = document.getElementById('estimatedRepairDate').value;
+            const issueDescription = document.getElementById('issueDescription').value;
+
+            // Simple validation for required fields
+            if (!customerName || !itemName || !dateGiven || !estimatedRepairDate || !localPhoneNumber || localPhoneNumber.length < 8) {
+                showModal('Validation Error', 'Please fill in all required fields and ensure the phone number is at least 8 digits.', 'error');
+                return;
+            }
+
+            const customerPhone = `${countryCode}${localPhoneNumber}`;
+            const allItems = loadData();
+            const newItem = {
+                id: Date.now(),
+                customerName,
+                itemName,
+                customerPhone,
+                dateGiven,
+                estimatedRepairDate,
+                issueDescription,
+                photoData: photoData,
+                status: 'pending'
+            };
+            allItems.push(newItem);
+            saveData(allItems);
+            refreshUI();
+            customerForm.reset();
+            
+            // Reset phone number input
+            document.getElementById('localPhoneNumber').value = '';
+            document.getElementById('countryCodeSelect').value = '+91';
+
+            // Reset photo state
+            photoData = null;
+            photoPreview.style.display = 'none';
+            photoOptions.classList.remove('hidden');
+            retakeBtn.classList.add('hidden');
+            stopCamera();
+            fileInput.value = ''; // Clear file input
+
+            // Set default dates again after resetting the form
+            const today = new Date();
+            const nextWeek = new Date();
+            nextWeek.setDate(today.getDate() + 7);
+            document.getElementById('dateGiven').valueAsDate = today;
+            document.getElementById('estimatedRepairDate').valueAsDate = nextWeek;
+
+
+            if (action === 'save') {
+                showModal('Success!', 'Customer information has been saved successfully.', 'success');
+            } else if (action === 'whatsapp') {
+                const issue = issueDescription || 'Not specified';
+                const malayalamIssue = issueDescription || 'വ്യക്തമാക്കിയിട്ടില്ല';
+                
+                // Construct the English message
+                const englishMessage = `Hello ${customerName},\n\nYour ${itemName} repair details:\n• Issue: ${issue}\n• Date Given: ${dateGiven}\n• Estimated Repair Date: ${estimatedRepairDate}\n\nThank you for choosing our service!`;
+
+                // Construct the Malayalam message
+                const malayalamMessage = `ഹലോ ${customerName},\n\nനിങ്ങളുടെ ${itemName} അറ്റകുറ്റപ്പണിയുടെ വിശദാംശങ്ങൾ:\n• പ്രശ്നം: ${malayalamIssue}\n• നൽകിയിരിക്കുന്ന തീയതി: ${dateGiven}\n• കണക്കാക്കിയ അറ്റകുറ്റപ്പണി തീയതി: ${estimatedRepairDate}\n\nഞങ്ങളുടെ സേവനം തിരഞ്ഞെടുത്തതിന് നന്ദി!`;
+                
+                // Combine both messages
+                const combinedMessage = `${englishMessage}\n------------------------------------------------\n${malayalamMessage}`;
+
+                window.open(`https://wa.me/${customerPhone}?text=${encodeURIComponent(combinedMessage)}`, '_blank');
+                showModal('WhatsApp Sent', 'Item saved and WhatsApp message sent.', 'success');
+            }
+        };
+
+        document.getElementById('saveBtn').addEventListener('click', () => handleFormSubmit('save'));
+        document.getElementById('whatsappBtn').addEventListener('click', () => handleFormSubmit('whatsapp'));
+
+        // Listen for actions on the pending table
+        pendingTableBody.addEventListener('click', (event) => {
+            const button = event.target.closest('button');
+            if (!button) return;
+
+            const row = button.closest('tr');
+            const id = parseInt(row.querySelector('[data-id]').dataset.id);
+            let allItems = loadData();
+            let itemIndex = allItems.findIndex(item => item.id === id);
+
+            if (button.classList.contains('mark-btn')) {
+                showModal('Confirm Action', `Mark ${allItems[itemIndex].itemName} as repaired? This will also open WhatsApp.`, 'confirm', () => {
+                    allItems[itemIndex].status = 'repaired';
+                    const today = new Date().toISOString().slice(0, 10);
+                    allItems[itemIndex].finishedDate = today;
+                    saveData(allItems);
+                    refreshUI();
+
+                    const item = allItems[itemIndex];
+                    const issue = item.issueDescription || "Not specified";
+                    const malayalamIssue = item.issueDescription || "വ്യക്തമാക്കിയിട്ടില്ല";
+                    
+                    // Construct the English message
+                    const englishMessage = `Hello ${item.customerName},\n\nYour Item Has Been Repaired\nYour ${item.itemName} repair details:\n• Issue: ${issue}\n• Date Given: ${item.dateGiven}\n• Estimated Repair Date: ${item.estimatedRepairDate}\n• Finished Date: ${item.finishedDate}\n\nThank you for choosing our service!`;
+
+                    // Construct the Malayalam message
+                    const malayalamMessage = `ഹലോ ${item.customerName},\n\nനിങ്ങളുടെ സാധനം നന്നാക്കി\nനിങ്ങളുടെ ${item.itemName} അറ്റകുറ്റപ്പണിയുടെ വിശദാംശങ്ങൾ:\n• ലക്കം: ${malayalamIssue}\n• നൽകിയ തീയതി: ${item.dateGiven}\n• കണക്കാക്കിയ അറ്റകുറ്റപ്പണി തീയതി: ${item.estimatedRepairDate}\n• പൂർത്തിയായ തീയതി: ${item.finishedDate}\n\nഞങ്ങളുടെ സേവനം തിരഞ്ഞെടുത്തതിന് നന്ദി!`;
+
+                    // Combine both messages
+                    const combinedMessage = `${englishMessage}\n------------------------------------------------\n${malayalamMessage}`;
+
+                    window.open(`https://wa.me/${item.customerPhone}?text=${encodeURIComponent(combinedMessage)}`, '_blank');
+                });
+            } else if (button.classList.contains('delete-btn')) {
+                 showModal('Confirm Deletion', 'Are you sure you want to permanently delete this item?', 'confirm', () => {
+                    allItems.splice(itemIndex, 1);
+                    saveData(allItems);
+                    refreshUI();
+                });
+            } else if (button.classList.contains('view-btn')) {
+                const item = allItems.find(item => item.id === id);
+                viewModalContent.innerHTML = `
+                    <p><strong>Customer:</strong> ${item.customerName}</p>
+                    <p><strong>Item:</strong> ${item.itemName}</p>
+                    <p><strong>Phone:</strong> ${item.customerPhone || 'N/A'}</p>
+                    <p><strong>Date Given:</strong> ${item.dateGiven}</p>
+                    <p><strong>Estimated Repair Date:</strong> ${item.estimatedRepairDate}</p>
+                    <p><strong>Issue Description:</strong> ${item.issueDescription || 'N/A'}</p>
+                    <p><strong>Status:</strong> <span class="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs font-medium rounded-full">Pending</span></p>
+                    ${item.photoData ? `<div class="mt-4"><p><strong>Photo:</strong></p><img src="${item.photoData}" alt="Item photo" class="w-full rounded-lg mt-2"></div>` : ''}
+                `;
+                viewModal.style.display = 'flex';
+            }
+        });
+
+        // Listen for actions on the repaired history cards
+        repairedHistoryContainer.addEventListener('click', (event) => {
+            const button = event.target.closest('button');
+            if (!button) return;
+            
+            const card = button.closest('[data-id]');
+            const id = parseInt(card.dataset.id);
+
+            let allItems = loadData();
+            let item = allItems.find(item => item.id === id);
+            
+            if (button.classList.contains('delete-btn')) {
+                 showModal('Confirm Deletion', 'Are you sure you want to permanently delete this item?', 'confirm', () => {
+                    const itemIndex = allItems.findIndex(i => i.id === id);
+                    if (itemIndex > -1) {
+                        allItems.splice(itemIndex, 1);
+                        saveData(allItems);
+                        refreshUI();
+                    }
+                });
+            } else if (button.classList.contains('view-btn')) {
+                const issue = item.issueDescription || "Not specified";
+                viewModalContent.innerHTML = `
+                    <p><strong>Customer:</strong> ${item.customerName}</p>
+                    <p><strong>Item:</strong> ${item.itemName}</p>
+                    <p><strong>Phone:</strong> ${item.customerPhone || 'N/A'}</p>
+                    <p><strong>Date Given:</strong> ${item.dateGiven}</p>
+                    <p><strong>Estimated Repair Date:</strong> ${item.estimatedRepairDate}</p>
+                    <p><strong>Finished Date:</strong> ${item.finishedDate || 'N/A'}</p>
+                    <p><strong>Issue Description:</strong> ${issue}</p>
+                    <p><strong>Status:</strong> <span class="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full">Completed</span></p>
+                    ${item.photoData ? `<div class="mt-4"><p><strong>Photo:</strong></p><img src="${item.photoData}" alt="Item photo" class="w-full rounded-lg mt-2"></div>` : ''}
+                `;
+                viewModal.style.display = 'flex';
+            }
+        });
+
+        // Close view modal
+        viewModalCloseBtn.addEventListener('click', () => {
+            viewModal.style.display = 'none';
+        });
+
+        // Print functionality
+        document.getElementById('printBtn').addEventListener('click', () => {
+            const content = viewModalContent.innerHTML;
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Repair Details</title>
+                    <style>
+                        body { font-family: sans-serif; padding: 20px; }
+                        h3 { color: #1e40af; }
+                        strong { font-weight: bold; }
+                        p { margin-bottom: 8px; }
+                    </style>
+                </head>
+                <body>
+                    <h3>Item Details</h3>
+                    ${content}
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        });
+
+        // Search bar functionality for Repaired History
+        document.getElementById('historySearch').addEventListener('input', (event) => {
+            const searchTerm = event.target.value.toLowerCase();
+            const allItems = loadData();
+            const repairedItems = allItems.filter(item => item.status === 'repaired');
+            
+            const filteredItems = repairedItems.filter(item => 
+                item.customerName.toLowerCase().includes(searchTerm) ||
+                item.itemName.toLowerCase().includes(searchTerm) ||
+                (item.issueDescription && item.issueDescription.toLowerCase().includes(searchTerm))
+            );
+            renderRepairedHistory(filteredItems);
+        });
+
+    </script>
+</body>
+</html>
